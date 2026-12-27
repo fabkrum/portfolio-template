@@ -104,7 +104,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: under-test
-      - name: "Make it a fresh laptop: no Git, Ubuntu's own Node 18 (too old), no Chrome"
+      - name: "Make it a fresh laptop: no Git, Ubuntu's own Node (too old, or without npm), no Chrome"
         run: |
           # git-man goes too: the runner's newer one from the Git PPA would block Ubuntu's own git.
           sudo apt-get purge -y git git-man
@@ -121,7 +121,7 @@ jobs:
         run: >
           bash under-test/tests/install/assert-said.sh "$RUNNER_TEMP/first-run.log"
           "Google Chrome is not installed" "Installed the Antigravity CLI"
-          "auto mode, with Gemini 3.8 Flash" "sign in with your Google account"
+          "auto mode, with Gemini" "sign in with your Google account"
           "Chrome DevTools for agents is ready"
           "open a new terminal window" "Run this command again any time"
       - name: Chrome comes back (the participant installed it)
@@ -276,7 +276,7 @@ jobs:
           if ('${{ matrix.winget }}' -eq 'missing') { $env:Path = "$env:RUNNER_TEMP\no-winget;$env:Path" }
           powershell.exe -NoProfile -ExecutionPolicy Restricted -Command "irm $env:INSTALL_URL | iex" *>&1 | Tee-Object -FilePath "$env:RUNNER_TEMP\first-run.log"
       - name: First run told the participant what is missing
-        run: under-test/tests/install/assert-said.ps1 -Log "$env:RUNNER_TEMP\first-run.log" -Message 'Installed the Antigravity CLI', 'auto mode, with Gemini 3.8 Flash', 'sign in with your Google account', 'Chrome DevTools for agents is ready', 'open a new terminal window', 'Run this command again any time'
+        run: under-test/tests/install/assert-said.ps1 -Log "$env:RUNNER_TEMP\first-run.log" -Message 'Installed the Antigravity CLI', 'auto mode, with Gemini', 'sign in with your Google account', 'Chrome DevTools for agents is ready', 'open a new terminal window', 'Run this command again any time'
       - name: "With winget: ready after the first run, and no workshop.json (the line named no event)"
         if: matrix.winget == 'present'
         run: under-test/tests/install/assert-ready.ps1 -RepoDir "$HOME\$env:PORTFOLIO_REPO" -Origin $env:ORIGIN

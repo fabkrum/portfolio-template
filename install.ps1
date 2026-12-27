@@ -521,9 +521,10 @@
     $agyInstaller = if ($env:PORTFOLIO_AGY_INSTALLER) { $env:PORTFOLIO_AGY_INSTALLER } else { 'https://antigravity.google/cli/install.ps1' }
     $agyBin = Join-Path $env:LOCALAPPDATA 'agy\bin'
     $agySettings = Join-Path $HOME '.gemini\antigravity-cli\settings.json'
-    # The workshop's model, as agy's own /model menu saves it: Flash, low
-    # effort, so a free account's weekly quota lasts the whole workshop.
-    $agyModel = 'Gemini 3.8 Flash (Low)'
+    # The workshop's model, by its name in agy's own /model menu: the cheapest
+    # one on a free account, on low effort, so the weekly quota lasts the whole
+    # workshop. To change it, edit this line and the same one in install.sh.
+    $agyModel = 'Gemini Helium (Low)'
     $quotaMin = 60
 
     # Antigravity's own installer puts agy.exe in your user folder and adds
@@ -601,10 +602,10 @@ fs.writeFileSync(file, JSON.stringify({ ...settings, ...workshop }, null, 2) + "
         Remove-Item $settingsFile -Force -ErrorAction SilentlyContinue
         Remove-Item Env:AGY_SETTINGS, Env:AGY_MODEL, Env:AGY_TRUST -ErrorAction SilentlyContinue
         if ($written) {
-            Write-Ok "The Antigravity CLI starts in auto mode, with Gemini 3.8 Flash, the workshop's model."
+            Write-Ok "The Antigravity CLI starts in auto mode, with $agyModel, the workshop's model."
         } else {
             Write-Info "The settings of the Antigravity CLI could not be read, so they stay as they are: $agySettings"
-            Write-Info 'In the Antigravity CLI, press Shift+Tab until it shows auto, and pick Gemini 3.8 Flash with /model.'
+            Write-Info "In the Antigravity CLI, press Shift+Tab until it shows auto, and pick $agyModel with /model."
         }
     }
 

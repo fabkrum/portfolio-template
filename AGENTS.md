@@ -52,7 +52,7 @@ Before the person accepts a change, explain in plain words what you changed and 
 
 ## Model
 
-Tell the person to use the smallest, fastest Gemini Flash model. It is quick and their free quota lasts the whole workshop. Only suggest a bigger model if the small one fails at the same task twice.
+The Install script set the workshop's model: the cheapest Gemini model on a free account, on low effort. Tell the person to keep it. It is quick and their free quota lasts the whole workshop. Only suggest a bigger model or more effort if it fails at the same task twice.
 
 ## Commands: check the operating system first
 

@@ -69,7 +69,8 @@ settings=$("${node_path:-node}" -e '
   const s = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
   console.log(s.agentMode + " / " + s.model);
 ' "$HOME/.gemini/antigravity-cli/settings.json" 2>&1)
-if [ "$settings" = "auto / Gemini 3.8 Flash (Low)" ]; then pass "agy settings: $settings"; else fail "agy settings: auto / Gemini 3.8 Flash (Low) (got '$settings')"; fi
+model=$(sed -n 's/^AGY_MODEL="\(.*\)"$/\1/p' "$(dirname "$0")/../../install.sh")
+if [ -n "$model" ] && [ "$settings" = "auto / $model" ]; then pass "agy settings: $settings"; else fail "agy settings: auto / $model (got '$settings')"; fi
 
 # The Antigravity CLI starts Chrome DevTools for agents with npx, the version in
 # .agents/mcp_config.json. The Install script put it in the npm cache, so it

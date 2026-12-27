@@ -64,7 +64,9 @@ if ($agyVersion -match '^\d+\.\d+') { Write-Pass "agy $agyVersion in a fresh ter
 $agySettings = $null
 try { $agySettings = Get-Content (Join-Path $HOME '.gemini\antigravity-cli\settings.json') -Raw | ConvertFrom-Json } catch { $agySettings = $null }
 $agyShown = if ($agySettings) { "$($agySettings.agentMode) / $($agySettings.model)" } else { 'no settings file' }
-if ($agyShown -eq 'auto / Gemini 3.8 Flash (Low)') { Write-Pass "agy settings: $agyShown" } else { Write-Failure "agy settings: auto / Gemini 3.8 Flash (Low) (got '$agyShown')" }
+$installScript = Get-Content (Join-Path $PSScriptRoot '..\..\install.ps1') -Raw
+$model = [regex]::Match($installScript, '(?m)^\s*\$agyModel = ''(.+)''').Groups[1].Value
+if ($model -and $agyShown -eq "auto / $model") { Write-Pass "agy settings: $agyShown" } else { Write-Failure "agy settings: auto / $model (got '$agyShown')" }
 
 # The Antigravity CLI starts Chrome DevTools for agents with npx, the version in
 # .agents/mcp_config.json. The Install script put it in the npm cache, so it
