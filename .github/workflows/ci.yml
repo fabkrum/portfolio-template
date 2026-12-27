@@ -104,7 +104,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: under-test
-      - name: "Make it a fresh laptop: no Git, Ubuntu's own Node 18 (too old), no Chrome"
+      - name: "Make it a fresh laptop: no Git, Ubuntu's own Node (too old, or without npm), no Chrome"
         run: |
           # git-man goes too: the runner's newer one from the Git PPA would block Ubuntu's own git.
           sudo apt-get purge -y git git-man

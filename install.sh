@@ -491,17 +491,26 @@ add_to_new_terminals() {
   esac
 }
 
+# Ubuntu 26.04's own nodejs package is new enough but comes without npm and
+# npx, which Chrome DevTools for agents needs: then Node comes from nodejs.org.
 ensure_node() {
-  if have node && node_is_new_enough node; then
+  if have node && node_is_new_enough node && have npm && have npx; then
     ok "Node is installed ($(node --version))."
     return 0
   fi
-  if have node; then
+  if have node && node_is_new_enough node; then
+    info "Your Node $(node --version) comes without npm, which the QA role needs."
+  elif have node; then
     info "Your Node is $(node --version 2>/dev/null); the Check needs $NODE_MIN or newer."
   fi
   if ! node_is_new_enough "$NODE_HOME/bin/node"; then
     info "Downloading Node from nodejs.org..."
     if ! download_node; then
+      # Without npm the Check still works; only Chrome DevTools for agents is missing.
+      if have node && node_is_new_enough node; then
+        ok "Node is installed ($(node --version))."
+        return 0
+      fi
       todo "Node could not be installed." \
         "Install the LTS version from https://nodejs.org (the Check needs it), then run this command again."
       return 1
