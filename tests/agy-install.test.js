@@ -8,9 +8,21 @@ import { run, settingsIn, setUp, startedIn, usage } from "./install-laptop.js";
 // laptop (tests/install-laptop.js).
 const skip = process.platform === "win32" ? "the Mac/Linux script" : false;
 
+// The workshop's model, from the one line in each Install script that sets it.
+const installScript = (name) => readFileSync(new URL(`../${name}`, import.meta.url), "utf8");
+const MODEL = installScript("install.sh").match(/^AGY_MODEL="(.+)"$/m)?.[1];
+
+test("both Install scripts set the same model, and name it nowhere else", () => {
+  assert.match(MODEL ?? "", /^Gemini .+ \((Low|Medium|High|XHigh)\)$/);
+  assert.equal(installScript("install.ps1").match(/^\s*\$agyModel = '(.+)'\r?$/m)?.[1], MODEL);
+  for (const name of ["install.sh", "install.ps1"]) {
+    assert.equal(installScript(name).split(MODEL.replace(/ \(.+/, "")).length - 1, 1, `${name}: use the variable`);
+  }
+});
+
 // Auto mode and the workshop's model; the repo folder is trusted, so agy
 // starts without asking.
-const workshopSettings = (repo) => ({ agentMode: "auto", model: "Gemini 3.8 Flash (Low)", trustedWorkspaces: [repo] });
+const workshopSettings = (repo) => ({ agentMode: "auto", model: MODEL, trustedWorkspaces: [repo] });
 
 test("installs the Antigravity CLI with Antigravity's own installer when it is missing", { skip }, () => {
   const laptop = setUp({ agyInstalled: false });
@@ -37,7 +49,7 @@ test("sets the Antigravity CLI to auto mode and the workshop's model, and trusts
   const laptop = setUp();
   const { said } = run(laptop);
   assert.deepEqual(settingsIn(laptop.home), workshopSettings(laptop.repo));
-  assert.match(said, /auto mode, with Gemini 3\.8 Flash/);
+  assert.ok(said.includes(`auto mode, with ${MODEL}, the workshop's model`));
   rmSync(laptop.home, { recursive: true });
 });
 

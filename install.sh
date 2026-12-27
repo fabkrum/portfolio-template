@@ -586,9 +586,11 @@ prepare_devtools() {
 AGY_INSTALLER=${PORTFOLIO_AGY_INSTALLER:-https://antigravity.google/cli/install.sh}
 AGY_BIN="$HOME/.local/bin"
 AGY_SETTINGS="$HOME/.gemini/antigravity-cli/settings.json"
-# The workshop's model, as agy's own /model menu saves it: Flash, low effort,
-# so a free account's weekly quota lasts the whole workshop.
-AGY_MODEL="Gemini 3.8 Flash (Low)"
+# The workshop's model, by its name in agy's own /model menu: the cheapest one
+# on a free account, on low effort, so the weekly quota lasts the whole workshop.
+# Antigravity changes its models now and then. To change it, edit this line and
+# the same one in install.ps1; every message and test takes the name from here.
+AGY_MODEL="Gemini Helium (Low)"
 QUOTA_MIN=60
 
 # Antigravity's own installer puts agy in ~/.local/bin. It adds that folder
@@ -642,10 +644,10 @@ set_up_agy() {
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, JSON.stringify({ ...settings, ...workshop }, null, 2) + "\n");
   ' 2>/dev/null; then
-    ok "The Antigravity CLI starts in auto mode, with Gemini 3.8 Flash, the workshop's model."
+    ok "The Antigravity CLI starts in auto mode, with $AGY_MODEL, the workshop's model."
   else
     info "The settings of the Antigravity CLI could not be read, so they stay as they are: $AGY_SETTINGS"
-    info "In the Antigravity CLI, press Shift+Tab until it shows auto, and pick Gemini 3.8 Flash with /model."
+    info "In the Antigravity CLI, press Shift+Tab until it shows auto, and pick $AGY_MODEL with /model."
   fi
 }
 
