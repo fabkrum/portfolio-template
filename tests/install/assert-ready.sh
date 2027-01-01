@@ -2,9 +2,11 @@
 # Asserts what a participant has after the Install script, as seen from a fresh
 # terminal: a new shell that knows only what the shell start-up files tell it.
 #
-# Usage: bash tests/install/assert-ready.sh <repo-folder> <origin-url> [--without-git]
+# Usage: bash tests/install/assert-ready.sh <repo-folder> <origin-url> [--without-git | --prep]
 #   --without-git  the repo was downloaded because Git was missing: expect the
 #                  files, but no Git connection yet.
+#   --prep         after the prep page's line, at home: expect the tools, but no
+#                  repo yet.
 # WORKSHOP_EVENT, WORKSHOP_DATE and WORKSHOP_CITY, as the guide's line sets
 # them: expect them in workshop.json in the repo. Without WORKSHOP_EVENT,
 # expect no workshop.json.
@@ -12,7 +14,7 @@ set -u
 
 repo_dir=$1
 origin=$2
-without_git=${3:-}
+mode=${3:-}
 
 case "$(uname -s)" in
   Darwin) fresh_shell=(zsh -lic) ;; # Terminal.app opens a login zsh
@@ -36,18 +38,22 @@ else
   fail "Node 22 or newer in a fresh terminal (got '${node_version:-nothing}')"
 fi
 
-if [ -f "$repo_dir/tools/check.mjs" ] && [ -f "$repo_dir/site/content.json" ]; then
+if [ "$mode" = "--prep" ]; then
+  if [ -e "$repo_dir" ]; then fail "no repo yet, but there is $repo_dir"; else pass "no repo yet"; fi
+elif [ -f "$repo_dir/tools/check.mjs" ] && [ -f "$repo_dir/site/content.json" ]; then
   pass "repo files in $repo_dir"
 else
   fail "repo files in $repo_dir"
 fi
 
-if [ "$without_git" = "--without-git" ]; then
+if [ "$mode" = "--without-git" ]; then
   if [ -d "$repo_dir/.git" ]; then fail "no Git connection yet"; else pass "downloaded without Git"; fi
 else
   git_version=$(in_fresh_terminal 'git --version')
   # Ubuntu answers an unknown command with advice, so match the real output.
   if printf '%s' "$git_version" | grep -q '^git version'; then pass "$git_version in a fresh terminal"; else fail "Git in a fresh terminal"; fi
+fi
+if [ -z "$mode" ]; then
   actual_origin=$(git -C "$repo_dir" remote get-url origin 2>/dev/null)
   if [ "$actual_origin" = "$origin" ]; then pass "origin is $origin"; else fail "origin is $origin (got '$actual_origin')"; fi
   # workshop.json is the Install script's own file, checked below. A repo made
@@ -59,7 +65,8 @@ fi
 # The Node of a fresh terminal reads workshop.json; the variables reach it
 # from this shell.
 node_path=$(in_fresh_terminal 'command -v node')
-if workshop=$("${node_path:-node}" "$(dirname "$0")/workshop-json.mjs" "$repo_dir" 2>&1); then pass "$workshop"; else fail "$workshop"; fi
+if [ "$mode" = "--prep" ]; then : # without a repo there is none
+elif workshop=$("${node_path:-node}" "$(dirname "$0")/workshop-json.mjs" "$repo_dir" 2>&1); then pass "$workshop"; else fail "$workshop"; fi
 
 # The Antigravity CLI, in a fresh terminal, set to auto mode and the
 # workshop's model.
@@ -83,6 +90,7 @@ else
   fail "Chrome DevTools for agents (${devtools:-not in the config}) starts from the npm cache, offline (got '${devtools_version:-nothing}')"
 fi
 
+if [ "$mode" = "--prep" ]; then exit $((failures > 0)); fi
 check_output=$(cd "$repo_dir" && in_fresh_terminal 'node tools/check.mjs')
 if printf '%s' "$check_output" | grep -q 'items pass'; then
   pass "the Check runs in the repo"

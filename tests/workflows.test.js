@@ -78,3 +78,22 @@ test("CI jumps to the Developer's checkpoint, as a participant does, and expects
   assert.match(steps[jump + 1], /grep -q "5 of 5 items pass"/);
   assert.ok(!steps.some((step) => /checkpoint\.mjs lawyer/.test(step)));
 });
+
+// Nobody pushes here when Google releases a new Antigravity CLI: the workshop
+// test starts CI by hand instead. The jobs keep their `if:`, tested above.
+test("CI can be started by hand, for the workshop test", async () => {
+  const triggers = (await read("../.github/workflows/ci.yml")).split(/^on:\n/m)[1].split(/^\S/m)[0];
+  for (const event of ["push", "pull_request", "workflow_dispatch"]) assert.match(triggers, new RegExp(`^ {2}${event}:$`, "m"));
+});
+
+test("CI sets a laptop up at home with the prep page's line, then runs the guide's line, on every operating system", async () => {
+  const workflow = await read("../.github/workflows/ci.yml");
+  for (const job of ["install-linux", "install-macos", "install-windows-prep"]) {
+    const steps = stepsOf(workflow, job);
+    const home = steps.findIndex((step) => /WORKSHOP_PREP='?1/.test(step));
+    const ready = steps.findIndex((step) => /assert-ready\.(sh|ps1) .*-prep\b/i.test(step));
+    const room = steps.findIndex((step) => /^name: "In the room/.test(step));
+    assert.ok(home >= 0 && home < ready && ready < room, `${job}: ${[home, ready, room]}`);
+    assert.match(steps.at(-1), /assert-ready/, job);
+  }
+});
