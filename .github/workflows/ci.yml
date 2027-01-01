@@ -174,6 +174,7 @@ jobs:
       # has no second Mac free.
       - name: "At home: the prep page's line, in a fresh home folder"
         run: |
+          rm -f "$HOME/.local/bin/agy" # on PATH here, and a fresh laptop has none
           mkdir "$RUNNER_TEMP/prep-home"
           wget -qO- "$INSTALL_URL" | HOME="$RUNNER_TEMP/prep-home" WORKSHOP_PREP=1 sh 2>&1 | tee "$RUNNER_TEMP/prep-run.log"
       - name: The home run installed the tools and left the repo for the workshop
@@ -264,6 +265,7 @@ jobs:
       # has no second Mac free.
       - name: "At home: the prep page's line, in a fresh home folder"
         run: |
+          rm -f "$HOME/.local/bin/agy" # on PATH here, and a fresh laptop has none
           mkdir "$RUNNER_TEMP/prep-home"
           curl -fsSL "$INSTALL_URL" | HOME="$RUNNER_TEMP/prep-home" WORKSHOP_PREP=1 sh 2>&1 | tee "$RUNNER_TEMP/prep-run.log"
       - name: The home run installed the tools and left the repo for the workshop
