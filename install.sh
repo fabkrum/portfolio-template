@@ -660,20 +660,21 @@ set_up_agy() {
   fi
 }
 
-# Asks agy for the quota left, which costs none of it. Not signed in, agy asks
-# for the sign-in at once and then waits for it; that is not waited for.
+# Asks agy for the quota left, which costs none of it. Not signed in, agy says
+# "Authentication required" and waits for the sign-in, which is not waited for;
+# since 1.6.7 it says "authentication required" and ends.
 read_quota() {
   ( cd "$WORK" && exec agy -p /usage --output-format json ) </dev/null >"$WORK/usage.json" 2>&1 &
   pid=$!
   waited=0
   while kill -0 "$pid" 2>/dev/null && [ "$waited" -lt 30 ]; do
-    if grep -q "Authentication required" "$WORK/usage.json" 2>/dev/null; then break; fi
+    if grep -qi "authentication required" "$WORK/usage.json" 2>/dev/null; then break; fi
     sleep 1
     waited=$((waited + 1))
   done
   kill "$pid" 2>/dev/null
   wait "$pid" 2>/dev/null
-  if grep -q "Authentication required" "$WORK/usage.json" 2>/dev/null; then echo signed-out; return 0; fi
+  if grep -qi "authentication required" "$WORK/usage.json" 2>/dev/null; then echo signed-out; return 0; fi
   node -e '
     const usage = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
     const gemini = usage.command.data.groups.find((group) => /^Gemini/.test(group.name));

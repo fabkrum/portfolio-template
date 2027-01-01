@@ -30,15 +30,17 @@ test("prep: no workshop.json, even with an event named", { skip }, () => {
   rmSync(laptop.home, { recursive: true });
 });
 
-test("prep: signed out of the Antigravity CLI, it starts in the prep folder for the sign-in", { skip }, () => {
-  const laptop = setUp({ gh: { signedIn: true } });
-  const { said } = run(laptop, { ...atHome, quota: "signed-out" });
-  const prepDir = join(laptop.home, ".portfolio-prep");
-  assert.equal(startedIn(laptop.home), prepDir, said);
-  assert.ok(settingsIn(laptop.home).trustedWorkspaces.includes(prepDir));
-  assert.match(said, /type \/exit and press Enter/);
-  rmSync(laptop.home, { recursive: true });
-});
+for (const quota of ["signed-out", "signed-out-1.6.7"]) {
+  test(`prep: signed out of the Antigravity CLI (${quota}), it starts in the prep folder for the sign-in`, { skip }, () => {
+    const laptop = setUp({ gh: { signedIn: true } });
+    const { said } = run(laptop, { ...atHome, quota });
+    const prepDir = join(laptop.home, ".portfolio-prep");
+    assert.equal(startedIn(laptop.home), prepDir, said);
+    assert.ok(settingsIn(laptop.home).trustedWorkspaces.includes(prepDir));
+    assert.match(said, /type \/exit and press Enter/);
+    rmSync(laptop.home, { recursive: true });
+  });
+}
 
 test("prep: signed in already, nothing starts", { skip }, () => {
   const laptop = setUp({ gh: { signedIn: true } });

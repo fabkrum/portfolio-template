@@ -20,6 +20,12 @@ if [ "$1" = -p ]; then
     sleep 60
     exit 1
   fi
+  # Since 1.6.7 it gives up at once, in other words.
+  if [ "$STUB_USAGE" = signed-out-1.6.7 ]; then
+    echo "Error: authentication required. Run 'antigravity login' or 'antigravity' to log in, then retry." >&2
+    echo '{"status":"ERROR","response":"","error":"authentication failed or timed out","num_turns":0}'
+    exit 1
+  fi
   printf '%s' "$STUB_USAGE"
   exit 0
 fi
