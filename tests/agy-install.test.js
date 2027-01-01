@@ -87,13 +87,16 @@ test("below 60%, warns that the quota may run out, and still finishes", { skip }
   rmSync(laptop.home, { recursive: true });
 });
 
-test("not signed in yet: says the Antigravity CLI asks for the Google sign-in, without waiting for it", { skip }, () => {
-  const laptop = setUp();
-  const { said, seconds } = run(laptop, { quota: "signed-out" });
-  assert.match(said, /sign in with your Google account/);
-  assert.ok(seconds < 30, `took ${seconds} s`);
-  rmSync(laptop.home, { recursive: true });
-});
+// Both ways agy has said it: up to 1.6.6, and since 1.6.7.
+for (const quota of ["signed-out", "signed-out-1.6.7"]) {
+  test(`not signed in yet (${quota}): says the Antigravity CLI asks for the Google sign-in, without waiting for it`, { skip }, () => {
+    const laptop = setUp();
+    const { said, seconds } = run(laptop, { quota });
+    assert.match(said, /sign in with your Google account/);
+    assert.ok(seconds < 30, `took ${seconds} s`);
+    rmSync(laptop.home, { recursive: true });
+  });
+}
 
 test("in a terminal, ends by starting the Antigravity CLI in the repo folder", { skip }, () => {
   const laptop = setUp();

@@ -1,8 +1,12 @@
 name: CI
 
+# workflow_dispatch: the workshop test (e2e/workshop-test.mjs in the workshop
+# repo) starts this by hand before every workshop. Nothing here changes when
+# Google releases a new Antigravity CLI, so no push would test it.
 on:
   push:
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -164,6 +168,35 @@ jobs:
         run: >
           WORKSHOP_EVENT="DevFest Milano 2026" WORKSHOP_DATE=2026-10-10 WORKSHOP_CITY=Milan
           bash under-test/tests/install/assert-ready.sh "$HOME/$PORTFOLIO_REPO" "$ORIGIN"
+      # At home first, then in the room: the prep page's line sets
+      # WORKSHOP_PREP=1, and the guide's line follows on the same laptop. A
+      # fresh home folder plays the laptop, in this job, because GitHub often
+      # has no second Mac free.
+      - name: "At home: the prep page's line, in a fresh home folder"
+        run: |
+          rm -f "$HOME/.local/bin/agy" # on PATH here, and a fresh laptop has none
+          mkdir "$RUNNER_TEMP/prep-home"
+          wget -qO- "$INSTALL_URL" | HOME="$RUNNER_TEMP/prep-home" WORKSHOP_PREP=1 sh 2>&1 | tee "$RUNNER_TEMP/prep-run.log"
+      - name: The home run installed the tools and left the repo for the workshop
+        run: >
+          bash under-test/tests/install/assert-said.sh "$RUNNER_TEMP/prep-run.log"
+          "Installed the Antigravity CLI" "auto mode, with Gemini" "sign in with your Google account"
+          "Your repo is made in the workshop" "Everything is ready." "the guide gives you one more line"
+      - name: Ready after the home run, and no repo yet
+        run: HOME="$RUNNER_TEMP/prep-home" bash under-test/tests/install/assert-ready.sh "$RUNNER_TEMP/prep-home/$PORTFOLIO_REPO" "$ORIGIN" --prep
+      - name: "In the room: the guide's line on the laptop set up at home"
+        run: >
+          wget -qO- "$INSTALL_URL"
+          | HOME="$RUNNER_TEMP/prep-home" WORKSHOP_EVENT="$EVENT" WORKSHOP_DATE="$EVENT_DATE" WORKSHOP_CITY="$EVENT_CITY" sh 2>&1
+          | tee "$RUNNER_TEMP/room-run.log"
+      - name: The line in the room found the tools and only made the repo
+        run: >
+          bash under-test/tests/install/assert-said.sh "$RUNNER_TEMP/room-run.log"
+          "The Antigravity CLI is installed" "Copied your repo to" "Saved your workshop in workshop.json"
+      - name: Ready after the line in the room, with the event in workshop.json
+        run: >
+          HOME="$RUNNER_TEMP/prep-home" WORKSHOP_EVENT="$EVENT" WORKSHOP_DATE="$EVENT_DATE" WORKSHOP_CITY="$EVENT_CITY"
+          bash under-test/tests/install/assert-ready.sh "$RUNNER_TEMP/prep-home/$PORTFOLIO_REPO" "$ORIGIN"
 
   install-macos:
     if: github.repository == 'fabkrum/portfolio-template'
@@ -226,6 +259,35 @@ jobs:
         run: >
           WORKSHOP_EVENT="$EVENT" WORKSHOP_DATE="$EVENT_DATE" WORKSHOP_CITY="$EVENT_CITY"
           bash under-test/tests/install/assert-ready.sh "$HOME/$PORTFOLIO_REPO" "$ORIGIN"
+      # At home first, then in the room: the prep page's line sets
+      # WORKSHOP_PREP=1, and the guide's line follows on the same laptop. A
+      # fresh home folder plays the laptop, in this job, because GitHub often
+      # has no second Mac free.
+      - name: "At home: the prep page's line, in a fresh home folder"
+        run: |
+          rm -f "$HOME/.local/bin/agy" # on PATH here, and a fresh laptop has none
+          mkdir "$RUNNER_TEMP/prep-home"
+          curl -fsSL "$INSTALL_URL" | HOME="$RUNNER_TEMP/prep-home" WORKSHOP_PREP=1 sh 2>&1 | tee "$RUNNER_TEMP/prep-run.log"
+      - name: The home run installed the tools and left the repo for the workshop
+        run: >
+          bash under-test/tests/install/assert-said.sh "$RUNNER_TEMP/prep-run.log"
+          "Installed the Antigravity CLI" "auto mode, with Gemini" "sign in with your Google account"
+          "Your repo is made in the workshop" "Everything is ready." "the guide gives you one more line"
+      - name: Ready after the home run, and no repo yet
+        run: HOME="$RUNNER_TEMP/prep-home" bash under-test/tests/install/assert-ready.sh "$RUNNER_TEMP/prep-home/$PORTFOLIO_REPO" "$ORIGIN" --prep
+      - name: "In the room: the guide's line on the laptop set up at home"
+        run: >
+          curl -fsSL "$INSTALL_URL"
+          | HOME="$RUNNER_TEMP/prep-home" WORKSHOP_EVENT="$EVENT" WORKSHOP_DATE="$EVENT_DATE" WORKSHOP_CITY="$EVENT_CITY" sh 2>&1
+          | tee "$RUNNER_TEMP/room-run.log"
+      - name: The line in the room found the tools and only made the repo
+        run: >
+          bash under-test/tests/install/assert-said.sh "$RUNNER_TEMP/room-run.log"
+          "The Antigravity CLI is installed" "Copied your repo to" "Saved your workshop in workshop.json"
+      - name: Ready after the line in the room, with the event in workshop.json
+        run: >
+          HOME="$RUNNER_TEMP/prep-home" WORKSHOP_EVENT="$EVENT" WORKSHOP_DATE="$EVENT_DATE" WORKSHOP_CITY="$EVENT_CITY"
+          bash under-test/tests/install/assert-ready.sh "$RUNNER_TEMP/prep-home/$PORTFOLIO_REPO" "$ORIGIN"
 
   # Two Windows laptops: one with winget (most Windows 10 and 11), one without
   # it, where the script falls back to downloads and connects Git later.
@@ -310,3 +372,56 @@ jobs:
       - name: Third run said QA works without it, and finished
         if: matrix.winget == 'present'
         run: under-test/tests/install/assert-said.ps1 -Log "$env:RUNNER_TEMP\third-run.log" -Message 'Downloading Chrome DevTools for agents', 'the QA role works without it', 'Run this command again any time'
+
+  # A Windows laptop set up at home with the prep page's line (WORKSHOP_PREP=1),
+  # then the guide's line in the room. A job of its own: Windows keeps the
+  # tools of an earlier run outside the home folder, and has runners to spare.
+  install-windows-prep:
+    if: github.repository == 'fabkrum/portfolio-template'
+    runs-on: windows-latest
+    env:
+      INSTALL_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/install.ps1
+      PORTFOLIO_GITHUB_USER: ${{ github.repository_owner }}
+      PORTFOLIO_REPO: ${{ github.event.repository.name }}
+      # The Antigravity CLI is installed and set up, but not started: on a
+      # runner nobody signs in, and nothing would end it.
+      PORTFOLIO_UNATTENDED: "1"
+      ORIGIN: https://github.com/${{ github.repository }}.git
+      EVENT: DevFest "Ca' Foscari" Venezia–Mestre \o/
+      EVENT_DATE: "2026-10-24"
+      EVENT_CITY: Venezia–Mestre
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: under-test
+      - name: "Make it a fresh laptop: no Git, no Node"
+        run: |
+          Start-Process "$env:ProgramFiles\Git\unins000.exe" -ArgumentList '/VERYSILENT', '/NORESTART', '/SUPPRESSMSGBOXES' -Wait
+          $uninstallKeys = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'
+          Get-ItemProperty $uninstallKeys | Where-Object { $_.DisplayName -like 'Node.js*' } | ForEach-Object {
+            Start-Process msiexec.exe -ArgumentList '/x', $_.PSChildName, '/qn', '/norestart' -Wait
+          }
+          $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
+          foreach ($tool in 'git', 'node') {
+            if (Get-Command $tool -ErrorAction SilentlyContinue) { Write-Output "$tool is still there"; exit 1 }
+          }
+      - name: "At home: the prep page's line"
+        run: |
+          powershell.exe -NoProfile -ExecutionPolicy Restricted -Command "`$env:WORKSHOP_PREP='1'; irm $env:INSTALL_URL | iex" *>&1 | Tee-Object -FilePath "$env:RUNNER_TEMP\prep-run.log"
+      - name: The home run installed the tools and left the repo for the workshop
+        run: under-test/tests/install/assert-said.ps1 -Log "$env:RUNNER_TEMP\prep-run.log" -Message 'Installed the Antigravity CLI', 'auto mode, with Gemini', 'sign in with your Google account', 'Your repo is made in the workshop', 'Everything is ready.', 'the guide gives you one more line'
+      - name: Ready after the home run, and no repo yet
+        run: under-test/tests/install/assert-ready.ps1 -RepoDir "$HOME\$env:PORTFOLIO_REPO" -Origin $env:ORIGIN -Prep
+      - name: "In the room: the guide's line on the laptop set up at home"
+        run: |
+          $env:WORKSHOP_EVENT = $env:EVENT; $env:WORKSHOP_DATE = $env:EVENT_DATE; $env:WORKSHOP_CITY = $env:EVENT_CITY
+          powershell.exe -NoProfile -ExecutionPolicy Restricted -Command "irm $env:INSTALL_URL | iex" *>&1 | Tee-Object -FilePath "$env:RUNNER_TEMP\room-run.log"
+      - name: The line in the room found the tools and only made the repo
+        run: under-test/tests/install/assert-said.ps1 -Log "$env:RUNNER_TEMP\room-run.log" -Message 'The Antigravity CLI is installed', 'Copied your repo to', 'Saved your workshop in workshop.json'
+      - name: Ready after the line in the room, with the event in workshop.json
+        run: |
+          $env:WORKSHOP_EVENT = $env:EVENT; $env:WORKSHOP_DATE = $env:EVENT_DATE; $env:WORKSHOP_CITY = $env:EVENT_CITY
+          under-test/tests/install/assert-ready.ps1 -RepoDir "$HOME\$env:PORTFOLIO_REPO" -Origin $env:ORIGIN

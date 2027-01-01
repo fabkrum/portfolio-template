@@ -1,16 +1,19 @@
 # Asserts what a participant has after the Install script, as seen from a fresh
 # terminal: one whose PATH comes only from the Windows registry.
 #
-# Usage: pwsh tests/install/assert-ready.ps1 -RepoDir <folder> -Origin <url> [-WithoutGit]
+# Usage: pwsh tests/install/assert-ready.ps1 -RepoDir <folder> -Origin <url> [-WithoutGit | -Prep]
 #   -WithoutGit  the repo was downloaded because Git was missing: expect the
 #                files, but no Git connection yet.
+#   -Prep        after the prep page's line, at home: expect the tools, but no
+#                repo yet.
 # $env:WORKSHOP_EVENT, WORKSHOP_DATE and WORKSHOP_CITY, as the guide's line
 # sets them: expect them in workshop.json in the repo. Without
 # WORKSHOP_EVENT, expect no workshop.json.
 param(
     [Parameter(Mandatory)] [string] $RepoDir,
     [Parameter(Mandatory)] [string] $Origin,
-    [switch] $WithoutGit
+    [switch] $WithoutGit,
+    [switch] $Prep
 )
 
 $machinePath = [Environment]::GetEnvironmentVariable('Path', 'Machine')
@@ -29,7 +32,9 @@ if ($nodeVersion -match '^v(\d+)\.' -and [int]$Matches[1] -ge 22) {
     Write-Failure "Node 22 or newer in a fresh terminal (got '$nodeVersion')"
 }
 
-if ((Test-Path (Join-Path $RepoDir 'tools/check.mjs')) -and (Test-Path (Join-Path $RepoDir 'site/content.json'))) {
+if ($Prep) {
+    if (Test-Path $RepoDir) { Write-Failure "no repo yet, but there is $RepoDir" } else { Write-Pass 'no repo yet' }
+} elseif ((Test-Path (Join-Path $RepoDir 'tools/check.mjs')) -and (Test-Path (Join-Path $RepoDir 'site/content.json'))) {
     Write-Pass "repo files in $RepoDir"
 } else {
     Write-Failure "repo files in $RepoDir"
@@ -39,6 +44,8 @@ if ($WithoutGit) {
     if (Test-Path (Join-Path $RepoDir '.git')) { Write-Failure 'no Git connection yet' } else { Write-Pass 'downloaded without Git' }
 } else {
     if (Get-Command git -ErrorAction SilentlyContinue) { Write-Pass "$(& git --version) in a fresh terminal" } else { Write-Failure 'Git in a fresh terminal' }
+}
+if (-not $WithoutGit -and -not $Prep) {
     $actualOrigin = (& git -C $RepoDir remote get-url origin 2>$null)
     if ($actualOrigin -eq $Origin) { Write-Pass "origin is $Origin" } else { Write-Failure "origin is $Origin (got '$actualOrigin')" }
     # workshop.json is the Install script's own file, checked below. A repo
@@ -48,13 +55,15 @@ if ($WithoutGit) {
 }
 
 # Node reads workshop.json; the variables reach it from this window.
-$workshop = 'workshop.json read with Node (there is no Node)'
-$workshopExitCode = 1
-if (Get-Command node -ErrorAction SilentlyContinue) {
-    $workshop = (& node (Join-Path $PSScriptRoot 'workshop-json.mjs') $RepoDir 2>&1) -join "`n"
-    $workshopExitCode = $LASTEXITCODE
+if (-not $Prep) {
+    $workshop = 'workshop.json read with Node (there is no Node)'
+    $workshopExitCode = 1
+    if (Get-Command node -ErrorAction SilentlyContinue) {
+        $workshop = (& node (Join-Path $PSScriptRoot 'workshop-json.mjs') $RepoDir 2>&1) -join "`n"
+        $workshopExitCode = $LASTEXITCODE
+    }
+    if ($workshopExitCode -eq 0) { Write-Pass $workshop } else { Write-Failure $workshop }
 }
-if ($workshopExitCode -eq 0) { Write-Pass $workshop } else { Write-Failure $workshop }
 
 # The Antigravity CLI, in a fresh terminal, set to auto mode and the
 # workshop's model.
@@ -81,13 +90,15 @@ if ($devtools -and $devtoolsVersion -eq ($devtools -replace '^chrome-devtools-mc
     Write-Failure "Chrome DevTools for agents ($devtools) starts from the npm cache, offline (got '$devtoolsVersion')"
 }
 
-Push-Location $RepoDir
-$checkOutput = (& node tools/check.mjs 2>&1) -join "`n"
-Pop-Location
-if ($checkOutput -match 'items pass') {
-    Write-Pass 'the Check runs in the repo'
-} else {
-    Write-Failure "the Check runs in the repo. Output:`n$checkOutput"
+if (-not $Prep) {
+    Push-Location $RepoDir
+    $checkOutput = (& node tools/check.mjs 2>&1) -join "`n"
+    Pop-Location
+    if ($checkOutput -match 'items pass') {
+        Write-Pass 'the Check runs in the repo'
+    } else {
+        Write-Failure "the Check runs in the repo. Output:`n$checkOutput"
+    }
 }
 
 if ($failures -gt 0) { exit 1 }
